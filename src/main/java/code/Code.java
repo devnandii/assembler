@@ -13,7 +13,9 @@ public final class Code {
             "A",   "100",
             "AM",  "101",
             "AD",  "110",
-            "AMD", "111"
+            "AMD", "111",
+            "ADM", "111"
+            
     );
 
     private static final Map<String, String> JUMP = Map.of(
