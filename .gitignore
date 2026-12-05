@@ -1,0 +1,15 @@
+# Build
+bin/
+target/
+*.class
+
+# Dependências baixadas
+lib/
+
+# IDEs
+.idea/
+.vscode/
+*.iml
+
+# Saídas geradas pelo montador
+*.hack
