@@ -13,3 +13,5 @@ lib/
 
 # Saídas geradas pelo montador
 *.hack
+
+verifica/
