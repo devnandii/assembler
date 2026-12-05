@@ -49,4 +49,30 @@ public class Parser {
         }
         return InstructionType.C_INSTRUCTION;
     }
+
+    public String symbol() {
+        if (current.startsWith("@")) {
+            return current.substring(1);
+        }
+        // L_INSTRUCTION: (XXX)
+        return current.substring(1, current.length() - 1);
+    }
+
+    public String dest() {
+        int eq = current.indexOf('=');
+        return eq >= 0 ? current.substring(0, eq) : "";
+    }
+
+    public String comp() {
+        int eq = current.indexOf('=');
+        int semi = current.indexOf(';');
+        int start = eq >= 0 ? eq + 1 : 0;
+        int end = semi >= 0 ? semi : current.length();
+        return current.substring(start, end);
+    }
+
+    public String jump() {
+        int semi = current.indexOf(';');
+        return semi >= 0 ? current.substring(semi + 1) : "";
+    }
 }
