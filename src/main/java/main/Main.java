@@ -13,6 +13,7 @@ import symboltable.SymbolTable;
 public class Main {
 
     private static final int MAX_ADDRESS = 32767;
+    private static final int FIRST_VARIABLE_ADDRESS = 16;
 
     public static void main(String[] args) {
         if (args.length != 1 || !args[0].endsWith(".asm")) {
@@ -35,26 +36,11 @@ public class Main {
     }
 
     public static void translate(String entrada, String saida) throws IOException {
-        Parser parser = new Parser(entrada);
-
-        try (BufferedWriter out = Files.newBufferedWriter(Path.of(saida), StandardCharsets.UTF_8)) {
-            while (parser.hasMoreInstructions()) {
-                parser.advance();
-                InstructionType tipo = parser.instructionType();
-
-                if (tipo == InstructionType.A_INSTRUCTION) {
-                    out.write(encodeA(parser.symbol()) + "\n");
-                } else if (tipo == InstructionType.C_INSTRUCTION) {
-                    out.write("111"
-                            + Code.comp(parser.comp())
-                            + Code.dest(parser.dest())
-                            + Code.jump(parser.jump()) + "\n");
-                }
-                // L_INSTRUCTION não gera código (tratada na Etapa 2)
-            }
-        }
+        SymbolTable table = firstPass(entrada);
+        secondPass(entrada, saida, table);
     }
 
+    /** Primeira passagem: registra os rótulos (XXX) com o endereço da próxima instrução. */
     public static SymbolTable firstPass(String entrada) throws IOException {
         SymbolTable table = new SymbolTable();
         Parser parser = new Parser(entrada);
@@ -76,12 +62,46 @@ public class Main {
         return table;
     }
 
-    private static String encodeA(String symbol) {
-        if (!symbol.chars().allMatch(Character::isDigit)) {
-            throw new IllegalArgumentException(
-                    "símbolo '" + symbol + "' não suportado ainda (Etapa 1 só aceita números)");
+    /** Segunda passagem: gera o código, resolvendo símbolos e alocando variáveis a partir de 16. */
+    private static void secondPass(String entrada, String saida, SymbolTable table) throws IOException {
+        Parser parser = new Parser(entrada);
+        int nextVariable = FIRST_VARIABLE_ADDRESS;
+
+        try (BufferedWriter out = Files.newBufferedWriter(Path.of(saida), StandardCharsets.UTF_8)) {
+            while (parser.hasMoreInstructions()) {
+                parser.advance();
+                InstructionType tipo = parser.instructionType();
+
+                if (tipo == InstructionType.A_INSTRUCTION) {
+                    String symbol = parser.symbol();
+                    int valor;
+
+                    if (isNumber(symbol)) {
+                        valor = Integer.parseInt(symbol);
+                    } else {
+                        if (!table.contains(symbol)) {
+                            table.addEntry(symbol, nextVariable);
+                            nextVariable++;
+                        }
+                        valor = table.getAddress(symbol);
+                    }
+                    out.write(encodeA(valor) + "\n");
+                } else if (tipo == InstructionType.C_INSTRUCTION) {
+                    out.write("111"
+                            + Code.comp(parser.comp())
+                            + Code.dest(parser.dest())
+                            + Code.jump(parser.jump()) + "\n");
+                }
+                // L_INSTRUCTION: nada a gerar
+            }
         }
-        int valor = Integer.parseInt(symbol);
+    }
+
+    private static boolean isNumber(String symbol) {
+        return !symbol.isEmpty() && symbol.chars().allMatch(Character::isDigit);
+    }
+
+    private static String encodeA(int valor) {
         if (valor > MAX_ADDRESS) {
             throw new IllegalArgumentException("valor fora de 15 bits: " + valor);
         }
