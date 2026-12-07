@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import parser.InstructionType;
 import parser.Parser;
+import symboltable.SymbolTable;
 
 public class Main {
 
@@ -52,6 +53,27 @@ public class Main {
                 // L_INSTRUCTION não gera código (tratada na Etapa 2)
             }
         }
+    }
+
+    public static SymbolTable firstPass(String entrada) throws IOException {
+        SymbolTable table = new SymbolTable();
+        Parser parser = new Parser(entrada);
+        int rom = 0;
+
+        while (parser.hasMoreInstructions()) {
+            parser.advance();
+
+            if (parser.instructionType() == InstructionType.L_INSTRUCTION) {
+                String label = parser.symbol();
+                if (table.contains(label)) {
+                    throw new IllegalArgumentException("rótulo duplicado ou já definido: " + label);
+                }
+                table.addEntry(label, rom);
+            } else {
+                rom++;
+            }
+        }
+        return table;
     }
 
     private static String encodeA(String symbol) {
